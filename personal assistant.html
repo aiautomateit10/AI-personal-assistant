@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal AI Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 15px;
+            background: white;
+            border-radius: 18px;
+            width: fit-content;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .typing-indicator.show {
+            display: block;
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .config-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1000;
+            width: 300px;
+        }
+
+        .config-panel.show {
+            display: block;
+        }
+
+        .config-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            font-size: 24px;
+            z-index: 999;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .config-label {
+            display: block;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .save-config {
+            width: 100%;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <button class="config-button" onclick="toggleConfig()">⚙️</button>
+    
+    <div class="config-panel" id="configPanel">
+        <h3>API Configuration</h3>
+        
+        <label class="config-label">LLM API Key:</label>
+        <input type="password" class="config-input" id="llmApiKey" placeholder="Enter your OpenAI/Claude API key">
+        
+        <label class="config-label">LLM API Endpoint:</label>
+        <input type="text" class="config-input" id="llmEndpoint" placeholder="https://api.openai.com/v1/chat/completions">
+        
+        <label class="config-label">Gmail API Key:</label>
+        <input type="password" class="config-input" id="gmailApiKey" placeholder="Enter Gmail API key">
+        
+        <label class="config-label">Google Sheets API Key:</label>
+        <input type="password" class="config-input" id="sheetsApiKey" placeholder="Enter Sheets API key">
+        
+        <label class="config-label">Calendar API Key:</label>
+        <input type="password" class="config-input" id="calendarApiKey" placeholder="Enter Calendar API key">
+        
+        <button class="save-config" onclick="saveConfig()">Save Configuration</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Personal AI Assistant</h1>
+            <p>Email • Calendar • Sheets • Chat</p>
+        </div>
+        
+        <div class="chat-container" id="chatContainer">
+            <div class="message bot">
+                <div class="message-content">
+                    Hello! I'm your personal assistant. I can help you with:
+                    <br>• 📧 Send and fetch emails
+                    <br>• 📅 Create calendar events
+                    <br>• 📊 Fetch contacts from sheets
+                    <br>• 💬 Answer your questions
+                    <br><br>How can I help you today?
+                </div>
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" class="input-field" id="messageInput" 
+                   placeholder="Type your message here..." 
+                   onkeypress="handleKeyPress(event)">
+            <button class="send-button" id="sendButton" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration storage
+        let config = {
+            llmApiKey: localStorage.getItem('llmApiKey') || '',
+            llmEndpoint: localStorage.getItem('llmEndpoint') || 'https://api.openai.com/v1/chat/completions',
+            gmailApiKey: localStorage.getItem('gmailApiKey') || '',
+            sheetsApiKey: localStorage.getItem('sheetsApiKey') || '',
+            calendarApiKey: localStorage.getItem('calendarApiKey') || ''
+        };
+
+        // Load saved configuration
+        window.onload = function() {
+            document.getElementById('llmApiKey').value = config.llmApiKey;
+            document.getElementById('llmEndpoint').value = config.llmEndpoint;
+            document.getElementById('gmailApiKey').value = config.gmailApiKey;
+            document.getElementById('sheetsApiKey').value = config.sheetsApiKey;
+            document.getElementById('calendarApiKey').value = config.calendarApiKey;
+        };
+
+        function toggleConfig() {
+            const panel = document.getElementById('configPanel');
+            panel.classList.toggle('show');
+        }
+
+        function saveConfig() {
+            config.llmApiKey = document.getElementById('llmApiKey').value;
+            config.llmEndpoint = document.getElementById('llmEndpoint').value;
+            config.gmailApiKey = document.getElementById('gmailApiKey').value;
+            config.sheetsApiKey = document.getElementById('sheetsApiKey').value;
+            config.calendarApiKey = document.getElementById('calendarApiKey').value;
+            
+            // Save to localStorage
+            Object.keys(config).forEach(key => {
+                localStorage.setItem(key, config[key]);
+            });
+            
+            alert('Configuration saved!');
+            toggleConfig();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            if (!config.llmApiKey) {
+                addMessage('Please configure your API keys first by clicking the settings button.', 'bot');
+                return;
+            }
+            
+            // Add user message
+            addMessage(message, 'user');
+            
+            // Clear input
+            input.value = '';
+            
+            // Disable input while processing
+            input.disabled = true;
+            document.getElementById('sendButton').disabled = true;
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            try {
+                // Process the message
+                const response = await processUserMessage(message);
+                
+                // Hide typing indicator
+                hideTypingIndicator();
+                
+                // Add bot response
+                addMessage(response, 'bot');
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('Sorry, I encountered an error: ' + error.message, 'bot');
+            } finally {
+                // Re-enable input
+                input.disabled = false;
+                document.getElementById('sendButton').disabled = false;
+                input.focus();
+            }
+        }
+
+        async function processUserMessage(message) {
+            // Detect intent
+            const intent = detectIntent(message.toLowerCase());
+            
+            // Handle different intents
+            let context = '';
+            let actionResult = '';
+            
+            switch(intent.type) {
+                case 'send_email':
+                    actionResult = await handleSendEmail(intent.data);
+                    context = `The user wants to send an email. ${actionResult}`;
+                    break;
+                    
+                case 'fetch_email':
+                    actionResult = await handleFetchEmail(intent.data);
+                    context = `The user wants to fetch emails. ${actionResult}`;
+                    break;
+                    
+                case 'create_event':
+                    actionResult = await handleCreateEvent(intent.data);
+                    context = `The user wants to create a calendar event. ${actionResult}`;
+                    break;
+                    
+                case 'fetch_contacts':
+                    actionResult = await handleFetchContacts(intent.data);
+                    context = `The user wants to fetch contacts from sheets. ${actionResult}`;
+                    break;
+                    
+                default:
+                    context = 'The user asked a general question.';
+            }
+            
+            // Call LLM for response
+            const llmResponse = await callLLM(message, context);
+            return llmResponse;
+        }
+
+        function detectIntent(message) {
+            if (message.includes('send') && message.includes('email')) {
+                return { type: 'send_email', data: message };
+            }
+            if (message.includes('fetch') && message.includes('email')) {
+                return { type: 'fetch_email', data: message };
+            }
+            if (message.includes('create') && (message.includes('event') || message.includes('calendar'))) {
+                return { type: 'create_event', data: message };
+            }
+            if (message.includes('fetch') && (message.includes('contact') || message.includes('sheet'))) {
+                return { type: 'fetch_contacts', data: message };
+            }
+            return { type: 'general', data: message };
+        }
+
+        async function callLLM(message, context = '') {
+            const isOpenAI = config.llmEndpoint.includes('openai');
+            
+            const requestBody = isOpenAI ? {
+                model: "gpt-3.5-turbo",
+                messages: [
+                    {
+                        role: "system",
+                        content: `You are a helpful personal assistant. ${context}`
+                    },
+                    {
+                        role: "user",
+                        content: message
+                    }
+                ],
+                temperature: 0.7,
+                max_tokens: 500
+            } : {
+                // Anthropic Claude format
+                model: "claude-3-sonnet-20240229",
+                messages: [
+                    {
+                        role: "user",
+                        content: `Context: ${context}\n\nUser: ${message}`
+                    }
+                ],
+                max_tokens: 500
+            };
+            
+            try {
+                const response = await fetch(config.llmEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${config.llmApiKey}`,
+                        ...(isOpenAI ? {} : {'x-api-key': config.llmApiKey})
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`LLM API error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (isOpenAI) {
+                    return data.choices[0].message.content;
+                } else {
+                    return data.content[0].text;
+                }
+            } catch (error) {
+                console.error('LLM API Error:', error);
+                return 'I apologize, but I encountered an error connecting to the AI service. Please check your API configuration.';
+            }
+        }
+
+        // Email handling functions
+        async function handleSendEmail(data) {
+            // This is where you'd integrate with Gmail API
+            // For now, returning a mock response
+            return "Email functionality would be processed here using Gmail API.";
+        }
+
+        async function handleFetchEmail(data) {
+            // Gmail API integration
+            return "Email fetching would be handled here using Gmail API.";
+        }
+
+        // Calendar handling
+        async function handleCreateEvent(data) {
+            // Google Calendar API integration
+            return "Calendar event creation would be handled here using Google Calendar API.";
+        }
+
+        // Sheets handling
+        async function handleFetchContacts(data) {
+            // Google Sheets API integration
+            return "Contact fetching from sheets would be handled here using Google Sheets API.";
+        }
+
+        function addMessage(text, sender) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = text.replace(/\n/g, '<br>');
+            
+            messageDiv.appendChild(contentDiv);
+            chatContainer.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').classList.add('show');
+            document.getElementById('chatContainer').scrollTop = 
+                document.getElementById('chatContainer').scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
